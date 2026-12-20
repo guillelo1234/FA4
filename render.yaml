@@ -1,0 +1,18 @@
+# Render Blueprint for the FREE plan. Push the project to GitHub, then Render > New > Blueprint.
+services:
+  - type: web
+    name: femboy-adventure
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BASE_URL
+        sync: false        # e.g. https://femboy-adventure.onrender.com (set it after the first deploy)
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false

@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildItem } from '/tools/render3d/models.js';
+window.ready = false;
+window.measure = () => { const src = document.querySelector('canvas'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 10) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
+window.renderItem = (name, size, yawDeg = null, opt = {}) => {
+  if (window._r) { try { window._r.dispose(); window._r.forceContextLoss(); } catch (e) {} } document.body.innerHTML = ''; const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); window._r = renderer; renderer.setPixelRatio(1); renderer.setSize(size, size); document.body.appendChild(renderer.domElement);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.035).texture; scene.environmentIntensity = 0.95;
+  const item = buildItem(name, THREE), g = item.group; if (yawDeg != null) g.rotation.y += yawDeg * Math.PI / 180; scene.add(g);
+  let box = new THREE.Box3().setFromObject(g); const c = box.getCenter(new THREE.Vector3()); g.position.x -= c.x; g.position.z -= c.z; g.position.y -= box.min.y; box = new THREE.Box3().setFromObject(g);
+  const sph = box.getBoundingSphere(new THREE.Sphere()), key = new THREE.DirectionalLight(0xfff4e6, 2.6), fill = new THREE.DirectionalLight(0xdde8ff, .7), rim = new THREE.DirectionalLight(0xffffff, 1.4);
+  const R = sph.radius; key.position.set(R * 2.2, R * 3.4, R * 2.6).add(sph.center); key.target.position.copy(sph.center); key.castShadow = true; key.shadow.mapSize.set(Math.min(4096, size * 2), Math.min(4096, size * 2)); key.shadow.camera.left = -R * 1.6; key.shadow.camera.right = R * 1.6; key.shadow.camera.top = R * 1.6; key.shadow.camera.bottom = -R * 1.6; key.shadow.camera.near = .1; key.shadow.camera.far = R * 12; key.shadow.bias = -0.0004; key.shadow.normalBias = R * .004; key.shadow.radius = 6;
+  fill.position.set(-R * 3, R * 1.5, R * 2).add(sph.center); rim.position.set(-R * 1, R * 2.4, -R * 3.2).add(sph.center); scene.add(key, key.target, fill, rim);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 14, R * 14), new THREE.ShadowMaterial({ opacity: .38 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const v = item.view || { az: 28, el: 16 }, fov = 26, cam = new THREE.PerspectiveCamera(fov, 1, .1, 200), dist = R / Math.sin(fov / 2 * Math.PI / 180) * (item.fit || 1.06) * (opt.fitMul || 1), az = v.az * Math.PI / 180, el = v.el * Math.PI / 180;
+  cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist).add(sph.center); cam.lookAt(sph.center);
+  renderer.render(scene, cam); window.ready = true; return true;
+};
+window.ready2 = true;
+</script></body></html>
